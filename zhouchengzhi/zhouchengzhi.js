@@ -5,6 +5,7 @@ const settings = {
   baseUrl: "https://pos.meituan.com/api/v1/crm/frontend/campaign/sign-in/",
   displayUrl: "https://pos.meituan.com/api/v1/crm/frontend/campaign/display",
   profileKey: "zhouchengzhi.profile.v1",
+  logoUrl: "https://raw.githubusercontent.com/rational-stars/Loon-Plugin/main/icon/zhouchengzhi.png",
   timeout: 8000,
   // 来自本次真实小程序签到请求的固定客户端参数；不包含个人数据。
   signOptions: { couponDisplayScene: 44, styleVersion: 2 },
@@ -220,7 +221,12 @@ function businessCode(payload) {
 }
 
 function notify(message) {
-  try { $notification.post(title, "", message); } catch (_) { /* 不阻断网络和 $done */ }
+  try {
+    $notification.post(title, "", message, { mediaUrl: settings.logoUrl });
+  } catch (_) {
+    // 客户端若不接受附件参数，仍尝试发送原有纯文字通知。
+    try { $notification.post(title, "", message); } catch (_) { /* 不阻断网络和 $done */ }
+  }
 }
 
 function finish(message) {

@@ -6,12 +6,12 @@
 
 ## 手机安装
 
-**[点击导入 Loon](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Frational-stars%2FLoon-Plugin%2Fmain%2Fzhouchengzhi%2Fzhouchengzhi.plugin%3Fv%3D4)**
+**[点击导入 Loon](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Frational-stars%2FLoon-Plugin%2Fmain%2Fzhouchengzhi%2Fzhouchengzhi.plugin%3Fv%3D5)**
 
 若不能直接跳转，在 iPhone 的 Loon「插件」中添加下面的订阅地址：
 
 ```text
-https://raw.githubusercontent.com/rational-stars/Loon-Plugin/main/zhouchengzhi/zhouchengzhi.plugin?v=4
+https://raw.githubusercontent.com/rational-stars/Loon-Plugin/main/zhouchengzhi/zhouchengzhi.plugin?v=5
 ```
 
 1. 启用插件及 Loon 脚本功能，保持 Loon 运行。
@@ -22,6 +22,12 @@ https://raw.githubusercontent.com/rational-stars/Loon-Plugin/main/zhouchengzhi/z
 **安装插件后仍需在该手机打开一次签到页。** 即使今天已经签到，也能初始化。Mac 的凭证不会同步到手机，也不会通过 GitHub 分发。需要签到时，脚本会使用当前账号凭证从活动页面接口实时读取 `cardId`，不再依赖手动签到请求。
 
 凭证过期或更换账号/活动时重新打开签到页刷新。请避免同时启用多个同名任务，以免重复运行。
+
+## 通知 Logo
+
+成功、已签到、凭证更新和失败提醒均通过 `mediaUrl` 附带仓库中的周成芝 Logo，与插件图标使用同一个图片文件。通知左上角的应用图标仍属于 Loon，不会被该参数替换；附件的具体展示由系统决定。
+
+图片加载需要能够访问 GitHub Raw。如果客户端拒绝附件参数，脚本会尝试发送纯文字通知；通知 API 失败不会阻断签到流程结束。手机通知附件的实际展示尚未观察验证。
 
 ## 隐私与运行方式
 
@@ -40,7 +46,7 @@ https://raw.githubusercontent.com/rational-stars/Loon-Plugin/main/zhouchengzhi/z
 - 已验证不带 `mtgsig` 的真实查询与重复签到请求；重复业务码为 `90600`。
 - 新脚本已在 Mac Loon 原生定时器中完成查询，确认「今天已签到」，没有重复提交。
 - 已用实际生产函数读取活动页面接口 `data.userInfo.cardInfo.cardId`，与真实签到请求的 cardId 一致；此验证仅查询，没有提交新签到。
-- 25 项本地回归测试通过，包含仅打开页面初始化、账号/活动切换、活动页读取 cardId、异步流程及失败分支。
+- 27 项本地回归测试通过，包含仅打开页面初始化、账号/活动切换、活动页读取 cardId、异步流程、通知 Logo 参数及纯文字降级分支。
 
 **尚未实测：手机 iOS Loon 端到端运行、下一次未签到日期的首次自动发奖、凭证的长期有效期。** 不带签名的查询和重复请求通过，不代表未来首次签到一定通过。如服务端改变签名或活动规则，脚本会报告失败，需要适配；不会伪报成功。
 
