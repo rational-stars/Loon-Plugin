@@ -1,31 +1,31 @@
 # 周成芝签到 · Loon 插件
 
-每天**设备本地时间 09:00**执行：查询当天状态 → 未签才提交一次 → 再查询核验；已签到则结束。
+打开签到页即可初始化，无需先手动签到。每天**设备本地时间 09:00**执行：查询当天状态 → 未签时自动读取当前会员卡并提交一次 → 再查询核验；已签到则结束。
 
 ## 手机安装
 
-**[点击导入 Loon](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Frational-stars%2Floon%2Fmain%2Fzhouchengzhi.plugin)**
+**[点击导入 Loon](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Frational-stars%2Floon%2Fmain%2Fzhouchengzhi.plugin%3Fv%3D2)**
 
 若不能直接跳转，在 iPhone 的 Loon「插件」中添加下面的订阅地址：
 
 ```text
-https://raw.githubusercontent.com/rational-stars/loon/main/zhouchengzhi.plugin
+https://raw.githubusercontent.com/rational-stars/loon/main/zhouchengzhi.plugin?v=2
 ```
 
 1. 启用插件及 Loon 脚本功能，保持 Loon 运行。
 2. 在手机 Loon 中配置自己的 MITM 证书，并在 iOS 中安装、信任该证书；启用 MITM。插件仅添加 `pos.meituan.com`，无需关闭服务端证书校验。
-3. 在**同一台手机**微信打开周成芝签到页，手动签到一次，采集查询和签到两个请求模板。
+3. 在**同一台手机**微信打开周成芝签到页，等待页面加载完成，**不需要点击签到**。
 4. 看到「已更新本机签到凭证」通知后，初始化完成。之后由每天 09:00 任务处理。
 
-**安装插件不等于完成凭证初始化。** Mac 的凭证不会同步到手机，也不会通过 GitHub 分发。如果今天已签到、按钮不可再次点击，请在下一个未签到日手动签到一次以完成手机初始化。
+**安装插件后仍需在该手机打开一次签到页。** 即使今天已经签到，也能初始化。Mac 的凭证不会同步到手机，也不会通过 GitHub 分发。需要签到时，脚本会使用当前账号凭证从活动页面接口实时读取 `cardId`，不再依赖手动签到请求。
 
-凭证过期时重新打开签到页刷新；若更换账号或活动，需要重新采集该账号/活动的完整模板。不要与旧的同名本地任务同时启用，以免重复运行。
+凭证过期或更换账号/活动时重新打开签到页刷新。不要与旧的同名本地任务同时启用，以免重复运行。已安装旧版的用户请更新插件及其远程脚本后，再打开签到页一次。
 
 ## 隐私与运行方式
 
 - 仓库只发布脚本、插件、说明，不含用户 token、cardId、抓包、个人配置或私钥。
 - 登录凭证和请求模板保存在当前设备的 Loon 持久化存储，脚本不向 GitHub 或其他第三方发送它们。
-- 凭证只用于 `https://pos.meituan.com` 的两个指定签到接口；限制小程序 AppID，账号或活动变化会清除不匹配模板。
+- 凭证只用于 `https://pos.meituan.com` 的查询状态、活动页面展示、提交签到三个固定接口；限制小程序 AppID。不保存旧版签到模板，每次签到使用服务端实时返回的当前会员卡。
 - 不打印原始凭证，不复用 `mtgsig`、追踪号、Host、Content-Length 等短期签名/传输字段。
 - HTTP 200 不被视为签到成功；以业务返回及查询到的当天记录共同核验。签到 POST 失败不会盲目自动重试。
 - GitHub 托管的远程脚本可能随仓库更新；请审阅代码并仅在自己的账号上使用。不要上传或分享 Loon 持久化数据和个人抓包。
@@ -37,7 +37,8 @@ https://raw.githubusercontent.com/rational-stars/loon/main/zhouchengzhi.plugin
 - 已捕获真实手动签到成功：`code=0`、`success=true`，发放 3 积分。
 - 已验证不带 `mtgsig` 的真实查询与重复签到请求；重复业务码为 `90600`。
 - 新脚本已在 Mac Loon 原生定时器中完成查询，确认「今天已签到」，没有重复提交。
-- 21 项本地回归测试通过，包含采集、账号/活动切换、异步流程及失败分支。
+- 已用实际生产函数读取活动页面接口 `data.userInfo.cardInfo.cardId`，与真实签到请求的 cardId 一致；此验证仅查询，没有提交新签到。
+- 25 项本地回归测试通过，包含仅打开页面初始化、账号/活动切换、活动页读取 cardId、异步流程及失败分支。
 
 **尚未实测：手机 iOS Loon 端到端运行、下一次未签到日期的首次自动发奖、凭证的长期有效期。** 不带签名的查询和重复请求通过，不代表未来首次签到一定通过。如服务端改变签名或活动规则，脚本会报告失败，需要适配；不会伪报成功。
 

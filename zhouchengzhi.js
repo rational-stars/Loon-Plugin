@@ -1,10 +1,13 @@
-// 周成芝 Loon 签到：保存真实请求模板；定时查询 -> 必要时签到 -> 再查询核验。
+// 周成芝 Loon 签到：打开签到页保存凭证；未签时查询当前会员卡后签到并核验。
 // 凭证仅保存在 Loon 本机。不要上传持久化数据或原始抓包。
 const settings = {
   appId: "wxbb5bd60facc469ec",
   baseUrl: "https://pos.meituan.com/api/v1/crm/frontend/campaign/sign-in/",
+  displayUrl: "https://pos.meituan.com/api/v1/crm/frontend/campaign/display",
   profileKey: "zhouchengzhi.profile.v1",
   timeout: 8000,
+  // 来自本次真实小程序签到请求的固定客户端参数；不包含个人数据。
+  signOptions: { couponDisplayScene: 44, styleVersion: 2 },
 };
 const title = "周成芝签到";
 const headerNames = [
@@ -71,28 +74,25 @@ function isReady(profile) {
   const headers = profile.headers;
   return headers["x-appid"] === settings.appId && typeof headers["x-token"] === "string" &&
     headers["x-token"].trim() !== "" && accountId(headers) !== "" && profile.account === accountId(headers) &&
-    hasCampaign(profile.queryBody) && hasCampaign(profile.signBody) && validCardId(profile.signBody.cardId) &&
+    hasCampaign(profile.queryBody) &&
     String(profile.queryBody.campaignId) === profile.campaignId &&
-    String(profile.signBody.campaignId) === profile.campaignId &&
     (!headers.campaignid || String(headers.campaignid) === profile.campaignId);
 }
 
 function capture(request) {
   const path = String(request.url || "").split("?")[0];
-  const endpoint = path === settings.baseUrl + "records-and-incentives" ? "query" :
-    path === settings.baseUrl + "participate" ? "sign" : "";
-  if (!endpoint || String(request.method).toUpperCase() !== "POST") return;
+  if (path !== settings.baseUrl + "records-and-incentives" || String(request.method).toUpperCase() !== "POST") return;
   const headers = cleanHeaders(request.headers);
   if (headers["x-appid"] !== settings.appId || !headers["x-token"] || !headers["x-token"].trim() || !accountId(headers)) return;
   const body = parseObject(request.body);
-  if (!hasCampaign(body) || (endpoint === "sign" && !validCardId(body.cardId))) return;
+  if (!hasCampaign(body)) return;
   if (headers.campaignid && String(headers.campaignid) !== String(body.campaignId)) return;
 
   if (typeof $response !== "undefined" && $response) {
     const status = Number($response.status);
     if (!(status >= 200 && status < 300)) return;
     const response = parseObject($response.body);
-    if (!(response.code === 0 && response.success === true) && !(endpoint === "sign" && response.code === 90600)) return;
+    if (!(response.code === 0 && response.success === true)) return;
   }
 
   const previous = $persistentStore.read(settings.profileKey);
@@ -102,14 +102,15 @@ function capture(request) {
   }
   const wasReady = isReady(profile);
   const oldToken = profile.headers && profile.headers["x-token"];
-  // 账号或活动变化时，禁止把旧 cardId 与新凭证拼接。
-  if (profile.account !== accountId(headers) || profile.campaignId !== String(body.campaignId)) profile = {};
-  profile.version = 1;
-  profile.account = accountId(headers);
-  profile.campaignId = String(body.campaignId);
-  profile.headers = headers;
-  profile[endpoint === "query" ? "queryBody" : "signBody"] = body;
-  profile.updatedAt = new Date().toISOString();
+  // 每次完整重建，丢弃旧版 signBody/cardId；签到时向当前账号实时查询。
+  profile = {
+    version: 1,
+    account: accountId(headers),
+    campaignId: String(body.campaignId),
+    headers: headers,
+    queryBody: body,
+    updatedAt: new Date().toISOString(),
+  };
   if (!$persistentStore.write(JSON.stringify(profile), settings.profileKey)) throw new Error("Storage failed");
   if (isReady(profile) && (!wasReady || oldToken !== headers["x-token"])) {
     notify("已更新本机签到凭证；每天 9 点执行时会先查询签到状态。");
@@ -120,28 +121,53 @@ function signIn() {
   const raw = $persistentStore.read(settings.profileKey);
   const profile = raw ? parseObject(raw) : null;
   if (!isReady(profile)) {
-    finish("缺少完整凭证。请在周成芝打开签到页并手动签到一次，采集查询和签到模板。");
+    finish("缺少签到页凭证。请在微信打开周成芝签到页获取，无需先手动签到。");
     return;
   }
   queryState(profile, function (error, signed) {
     if (error) { finish(error); return; }
     if (signed) { finish("今天已签到（已由服务端确认）。"); return; }
-    post(profile, "participate", profile.signBody, function (error, payload) {
-      if (error) { finish(error + " 未自动重试签到，请在小程序核对状态。"); return; }
-      const duplicate = payload.code === 90600;
-      if (!duplicate && !(payload.code === 0 && payload.success === true)) {
-        finish("签到未完成（业务码 " + businessCode(payload) + "），请打开小程序检查凭证或活动。");
+    getSignBody(profile, function (error, signBody) {
+      if (error) { finish(error); return; }
+      submitSign(profile, signBody);
+    });
+  });
+}
+
+function getSignBody(profile, callback) {
+  post(profile, "display", { campaignId: profile.campaignId }, function (error, payload) {
+    if (error) { callback(error + " 尚未提交签到。"); return; }
+    const userInfo = isObject(payload.data) ? payload.data.userInfo : null;
+    const cardInfo = isObject(userInfo) ? userInfo.cardInfo : null;
+    if (payload.code !== 0 || payload.success === false || !isObject(cardInfo) || !validCardId(cardInfo.cardId)) {
+      callback("无法获取当前账号的有效会员卡（业务码 " + businessCode(payload) + "），尚未提交签到，请重新打开签到页。");
+      return;
+    }
+    callback(null, {
+      campaignId: profile.campaignId,
+      cardId: cardInfo.cardId,
+      couponDisplayScene: settings.signOptions.couponDisplayScene,
+      styleVersion: settings.signOptions.styleVersion,
+    });
+  });
+}
+
+function submitSign(profile, signBody) {
+  post(profile, "participate", signBody, function (error, payload) {
+    if (error) { finish(error + " 未自动重试签到，请在小程序核对状态。"); return; }
+    const duplicate = payload.code === 90600;
+    if (!duplicate && !(payload.code === 0 && payload.success === true)) {
+      finish("签到未完成（业务码 " + businessCode(payload) + "），请打开小程序检查凭证或活动。");
+      return;
+    }
+    queryState(profile, function (error, signed) {
+      if (error || !signed) {
+        finish("接口已返回，但未确认今日签到记录。请在小程序核对；不会盲目重试。");
         return;
       }
-      queryState(profile, function (error, signed) {
-        if (error || !signed) {
-          finish("接口已返回，但未确认今日签到记录。请在小程序核对；不会盲目重试。");
-          return;
-        }
-        if (duplicate) { finish("今天已签到（重复请求码 90600，已核验记录）。"); return; }
-        const points = typeof payload.issuedPointAmount === "number" && Number.isFinite(payload.issuedPointAmount) ? "，获得 " + payload.issuedPointAmount + " 积分" : "";
-        finish("签到成功" + points + "（已核验今日记录）。");
-      });
+      if (duplicate) { finish("今天已签到（重复请求码 90600，已核验记录）。"); return; }
+      const points = typeof payload.issuedPointAmount === "number" && Number.isFinite(payload.issuedPointAmount) ? "，获得 " + payload.issuedPointAmount + " 积分" : "";
+      finish("签到成功" + points + "（已核验今日记录）。");
     });
   });
 }
@@ -165,7 +191,7 @@ function queryState(profile, callback) {
 
 function post(profile, endpoint, body, callback) {
   const options = {
-    url: settings.baseUrl + endpoint,
+    url: endpoint === "display" ? settings.displayUrl : settings.baseUrl + endpoint,
     headers: cleanHeaders(profile.headers),
     body: JSON.stringify(body),
     timeout: settings.timeout,
