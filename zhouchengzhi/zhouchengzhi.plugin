@@ -1,6 +1,7 @@
 #!name=周成芝签到
 #!desc=打开签到页即可获取凭证，无需先手动签到。每天9点自动读取当前会员卡、签到并核验；凭证仅保存在本机。
 #!author=rational-stars
+#!icon=https://raw.githubusercontent.com/rational-stars/Loon-Plugin/main/icon/zhouchengzhi.png
 #!homepage=https://github.com/rational-stars/Loon-Plugin/tree/main/zhouchengzhi
 
 [Script]

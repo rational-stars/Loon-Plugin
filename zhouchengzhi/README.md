@@ -1,15 +1,17 @@
 # 周成芝签到 · Loon 插件
 
+<img src="../icon/zhouchengzhi.png" width="96" height="96" alt="周成芝 Logo" />
+
 打开签到页即可初始化，无需先手动签到。每天**设备本地时间 09:00**执行：查询当天状态 → 未签时自动读取当前会员卡并提交一次 → 再查询核验；已签到则结束。
 
 ## 手机安装
 
-**[点击导入 Loon](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Frational-stars%2FLoon-Plugin%2Fmain%2Fzhouchengzhi%2Fzhouchengzhi.plugin%3Fv%3D3)**
+**[点击导入 Loon](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Frational-stars%2FLoon-Plugin%2Fmain%2Fzhouchengzhi%2Fzhouchengzhi.plugin%3Fv%3D4)**
 
 若不能直接跳转，在 iPhone 的 Loon「插件」中添加下面的订阅地址：
 
 ```text
-https://raw.githubusercontent.com/rational-stars/Loon-Plugin/main/zhouchengzhi/zhouchengzhi.plugin?v=3
+https://raw.githubusercontent.com/rational-stars/Loon-Plugin/main/zhouchengzhi/zhouchengzhi.plugin?v=4
 ```
 
 1. 启用插件及 Loon 脚本功能，保持 Loon 运行。
@@ -19,7 +21,7 @@ https://raw.githubusercontent.com/rational-stars/Loon-Plugin/main/zhouchengzhi/z
 
 **安装插件后仍需在该手机打开一次签到页。** 即使今天已经签到，也能初始化。Mac 的凭证不会同步到手机，也不会通过 GitHub 分发。需要签到时，脚本会使用当前账号凭证从活动页面接口实时读取 `cardId`，不再依赖手动签到请求。
 
-凭证过期或更换账号/活动时重新打开签到页刷新。不要与旧的同名本地任务同时启用，以免重复运行。仓库已按项目分目录：已安装根目录旧地址的用户，请用本页新地址替换旧插件订阅，避免旧、新任务同时运行；然后再打开签到页一次。
+凭证过期或更换账号/活动时重新打开签到页刷新。请避免同时启用多个同名任务，以免重复运行。
 
 ## 隐私与运行方式
 
@@ -42,7 +44,13 @@ https://raw.githubusercontent.com/rational-stars/Loon-Plugin/main/zhouchengzhi/z
 
 **尚未实测：手机 iOS Loon 端到端运行、下一次未签到日期的首次自动发奖、凭证的长期有效期。** 不带签名的查询和重复请求通过，不代表未来首次签到一定通过。如服务端改变签名或活动规则，脚本会报告失败，需要适配；不会伪报成功。
 
-本项目非周成芝、美团或 Loon 官方服务，不保证持续有效、定时器准点触发或奖励发放。请遵守相关服务的使用规则。
+## 免责声明
+
+本项目为个人维护的非官方工具，与周成芝、美团及 Loon 官方无隶属关系或官方背书。请仅在本人或已获授权的账号上使用，并遵守平台协议、活动规则及适用法规。
+
+接口、网络或系统变化可能导致签到失败；本项目不保证持续有效、定时器准点触发或奖励发放。请审阅代码、自行评估使用风险并保护凭证。Logo 及相关商标权利归各权利人所有，仅用于服务识别，不表示官方关联或授权。
+
+完整说明见[项目免责声明](../README.md#免责声明)。
 
 ## 文件
 
