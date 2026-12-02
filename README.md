@@ -4,12 +4,12 @@
 
 ## 手机安装
 
-**[点击导入 Loon](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Frational-stars%2Floon%2Fmain%2Fzhouchengzhi.plugin%3Fv%3D2)**
+**[点击导入 Loon](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Frational-stars%2FLoon-Plugin%2Fmain%2Fzhouchengzhi.plugin%3Fv%3D2)**
 
 若不能直接跳转，在 iPhone 的 Loon「插件」中添加下面的订阅地址：
 
 ```text
-https://raw.githubusercontent.com/rational-stars/loon/main/zhouchengzhi.plugin?v=2
+https://raw.githubusercontent.com/rational-stars/Loon-Plugin/main/zhouchengzhi.plugin?v=2
 ```
 
 1. 启用插件及 Loon 脚本功能，保持 Loon 运行。

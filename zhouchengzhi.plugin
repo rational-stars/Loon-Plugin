@@ -1,11 +1,11 @@
 #!name=周成芝签到
 #!desc=打开签到页即可获取凭证，无需先手动签到。每天9点自动读取当前会员卡、签到并核验；凭证仅保存在本机。
 #!author=rational-stars
-#!homepage=https://github.com/rational-stars/loon
+#!homepage=https://github.com/rational-stars/Loon-Plugin
 
 [Script]
-http-response ^https:\/\/pos\.meituan\.com\/api\/v1\/crm\/frontend\/campaign\/sign-in\/records-and-incentives(?:\?|$) script-path=https://raw.githubusercontent.com/rational-stars/loon/main/zhouchengzhi.js?v=2,tag=周成芝更新凭证,requires-body=true,binary-body-mode=false,timeout=10,enable=true
-cron "0 9 * * *" script-path=https://raw.githubusercontent.com/rational-stars/loon/main/zhouchengzhi.js?v=2,tag=周成芝9点任务,timeout=45,enable=true
+http-response ^https:\/\/pos\.meituan\.com\/api\/v1\/crm\/frontend\/campaign\/sign-in\/records-and-incentives(?:\?|$) script-path=https://raw.githubusercontent.com/rational-stars/Loon-Plugin/main/zhouchengzhi.js?v=2,tag=周成芝更新凭证,requires-body=true,binary-body-mode=false,timeout=10,enable=true
+cron "0 9 * * *" script-path=https://raw.githubusercontent.com/rational-stars/Loon-Plugin/main/zhouchengzhi.js?v=2,tag=周成芝9点任务,timeout=45,enable=true
 
 [Mitm]
 hostname = pos.meituan.com
