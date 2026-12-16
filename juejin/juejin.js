@@ -5,6 +5,9 @@ const args = typeof $argument === "object" && $argument || {};
 const session = String(args.session || "").trim();
 const dateKey = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
 const today = dateKey();
+const profileUrl = "https://api.juejin.cn/user_api/v1/user/get";
+const accountKey = "juejin.account.v1";
+const signKey = "juejin.sign.attempt.v1";
 const drawKey = "juejin.draw.attempt.v1";
 let page = "signin";
 let result = "";
@@ -13,7 +16,7 @@ let stage = "查询签到状态";
 function request(path, method = "get") {
   return new Promise((resolve, reject) => {
     const options = {
-      url: base + path, timeout: 7000, "auto-cookie": false, "auto-redirect": false,
+      url: path === "profile" ? profileUrl : base + path, insecure: false, timeout: 7000, "auto-cookie": false, "auto-redirect": false,
       headers: { Referer: center + page, Origin: "https://juejin.cn" }
     };
     if (session) options.headers.Cookie = "sessionid=" + session;
@@ -33,6 +36,24 @@ function request(path, method = "get") {
       resolve(payload.data);
     });
   });
+}
+
+// 个人主页接口只用于核对当前登录账号。只读模式允许换绑，不保存整份资料。
+async function verifyAccount(readOnly) {
+  stage = "核验个人主页";
+  const profile = await request("profile");
+  const id = profile && profile.user_id;
+  if (typeof id !== "string" || !/^[1-9]\d{0,24}$/.test(id)) throw "当前账号无法确认";
+  if ($persistentStore.read(accountKey) === id) return;
+  if (!readOnly) throw "账号未绑定或已切换，请先运行一次仅查询";
+  if (!$persistentStore.write(id, accountKey) || $persistentStore.read(accountKey) !== id)
+    throw "本机绑定失败";
+  result = "已更新本机账号绑定。";
+}
+
+function reserve(key) {
+  if (today !== dateKey() || $persistentStore.read(key) === today) return false;
+  return $persistentStore.write(today, key) && $persistentStore.read(key) === today;
 }
 
 async function signed() {
@@ -77,17 +98,18 @@ async function probe() {
 }
 
 async function run() {
-  if (args.readOnly !== false && args.readOnly !== "false") {
-    if (session && !/^[A-Za-z0-9._~%+-]{8,512}$/.test(session)) return "请仅填写 sessionid 的值。";
-    return probe();
-  }
-  if (!session) return "点此打开掘金签到页，签到后查看免费机会。";
+  const readOnly = args.readOnly !== false && args.readOnly !== "false";
+  if (!session) return readOnly ? probe() : "点此打开掘金签到页，签到后查看免费机会。";
   if (!/^[A-Za-z0-9._~%+-]{8,512}$/.test(session)) return "请仅填写 sessionid 的值。";
+  await verifyAccount(readOnly);
+  if (readOnly) return probe();
+  stage = "查询签到状态";
   if (await signed()) {
     result = "今日已签到。";
   } else {
     stage = "提交签到";
     if (today !== dateKey()) return "已跨日，请重新查询。";
+    if (!reserve(signKey)) return "今天已尝试签到或本机无法保存记录，请在 App 核对。";
     const sign = await request("check_in", "post");
     stage = "核验签到";
     if (dateKey() !== today || !(await signed())) throw "未确认今日记录";
@@ -98,16 +120,15 @@ async function run() {
   }
   page = "lottery";
   stage = "查询免费次数";
+  if (args.autoDraw !== true && args.autoDraw !== "true") return "自动抽奖已关闭。";
   const count = await remaining();
   if (!count) return "没有免费机会，未抽奖。";
-  if (args.autoDraw !== true) return "还有 " + count + " 次免费机会，点此去官网。";
   stage = "检查抽奖记录";
   if ($persistentStore.read(drawKey) === today) return "本机今日已尝试抽奖，不再提交。";
   // 通用抽奖接口不保证免费。写入先于提交，超时也不重抽。
   stage = "复核免费次数";
   if (await remaining() !== count || today !== dateKey()) return "日期或次数已变，未抽奖。";
-  if ($persistentStore.read(drawKey) === today || !$persistentStore.write(today, drawKey) ||
-      $persistentStore.read(drawKey) !== today) return "无法锁定本次抽奖，已跳过。";
+  if (!reserve(drawKey)) return "无法锁定本次抽奖，已跳过。";
   stage = "提交抽奖";
   const prize = await request("lottery/draw", "post");
   if (!prize || !natural(prize.lottery_cost)) return "无法确认抽奖费用，请到 App 核对，未重试。";

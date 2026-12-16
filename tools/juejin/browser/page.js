@@ -36,6 +36,9 @@
     if (document.hidden || location.href !== path || Date.now() >= end || candidate() !== el ||
         (sign ? signed() : !signed())) continue;
     attempted = true;
+    if (!await chrome.runtime.sendMessage("authorize").catch(()=>false)) break;
+    if (document.hidden || location.href !== path || Date.now() >= end || candidate() !== el ||
+        (sign ? signed() : !signed())) break;
     el.click();
     if (!sign) break;
   }

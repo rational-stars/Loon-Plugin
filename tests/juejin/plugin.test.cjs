@@ -8,9 +8,18 @@ const token = "fake_local_test";
 let count = 0;
 async function check(expected, queue, pattern, opts = {}) {
   const calls = [], messages = [], store = opts.store || {};
+  const key = "juejin.account.v1";
+  if (opts.bound !== false) store[key] = "123456";
+  if (opts.args?.session === undefined) {
+    expected = ["user/get", ...expected];
+    queue = [Object.hasOwn(opts,"profile") ? opts.profile : {user_id:"123456"}, ...queue];
+  }
   const request = method => (o, cb) => {
     calls.push(o);
-    assert.equal(o.url, "https://api.juejin.cn/growth_api/v1/" + expected[calls.length-1]);
+    const route = expected[calls.length-1];
+    assert.equal(o.url, route === "user/get" ? "https://api.juejin.cn/user_api/v1/user/get" :
+      "https://api.juejin.cn/growth_api/v1/" + route);
+    assert.equal(o.insecure,false);
     assert.equal(method, [draw,sign].includes(expected[calls.length-1]) ? "post" : "get");
     assert.equal(o.headers.Cookie, opts.args?.session === "" ? undefined : "sessionid=" + token);
     assert.equal(o["auto-redirect"],false);
@@ -55,7 +64,7 @@ async function check(expected, queue, pattern, opts = {}) {
   await check([state,config],[true,zero],/未抽奖/);
   for (const v of ["empty",{}, {free_count:"1"},{free_count:-1},{free_count:0.5}])
     await check([state,config],[true,v],/未重试/);
-  await check([state,config],[true,one],/官网/,{args:{autoDraw:false}});
+  await check([state],[true],/自动抽奖已关闭/,{args:{autoDraw:false}});
   await check([state,config,config],[true,one,zero],/未抽奖/);
   await check([state,config,config],[true,one,one],/已跳过/,{fail:true});
   const store = {};
@@ -68,5 +77,16 @@ async function check(expected, queue, pattern, opts = {}) {
   await check([state,config,config,draw],[true,one,one,{}],/无法确认抽奖费用/);
   await check([state,config,config,draw],[true,one,one,{lottery_cost:200}],/警告.*200 矿石/);
   await check([state,sign,state,config,config,draw,config],[false,{incr_point:1,sum_point:2428},true,one,one,{lottery_name:"38矿石",lottery_cost:0},zero],/获得 1 矿石.*消耗 0 矿石.*抽中：38矿石/);
+  const fresh = {};
+  await check([state,config,balance,counts],[true,zero,0,stats],/已更新本机账号绑定/,{...read,bound:false,store:fresh});
+  assert.deepEqual(fresh,{"juejin.account.v1":"123456"});
+  await check([],[],/请先运行一次仅查询/,{bound:false});
+  await check([],[],/账号未绑定或已切换/,{profile:{user_id:"98765"}});
+  for(const profile of [null,"empty","denied",{user_id:123},{user_id:"0"}])
+    await check([],[],/核验个人主页/,{profile});
+  const locked = {};
+  await check([state,sign],[false,"timeout"],/未重试/,{store:locked});
+  await check([state],[false],/今天已尝试签到/,{store:locked});
+  await check([state],[false],/本机无法保存/,{fail:true});
   console.log(count+" offline cases passed");
 })().catch(e=>{console.error(e);process.exitCode=1});
