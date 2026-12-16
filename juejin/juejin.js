@@ -93,13 +93,18 @@ async function probe() {
   page = "lottery";
   try { free = (await remaining()) + " 次"; }
   catch (e) { free = explain(e); }
-  const message = (session ? "带登录参数" : "无登录参数") + "｜签到：" + status + "；免费抽奖：" + free;
-  return message + (session ? "；" + await accountSummary() : "");
+  const message = "签到：" + status + "；免费抽奖：" + free;
+  return message + "；" + await accountSummary();
 }
 
 async function run() {
   const readOnly = args.readOnly !== false && args.readOnly !== "false";
-  if (!session) return readOnly ? probe() : "点此打开掘金签到页，签到后查看免费机会。";
+  if (!session) {
+    const draw = args.autoDraw === true || args.autoDraw === "true";
+    page = "signin#" + (readOnly ? "jj-check" : draw ? "jj-free" : "jj-sign");
+    return "点此打开掘金官网（" + (readOnly ? "仅查询" : draw ? "签到及确认免费单抽" : "签到") +
+      "）。需 Safari 助手和本人主页绑定；未安装时请手动操作。";
+  }
   if (!/^[A-Za-z0-9._~%+-]{8,512}$/.test(session)) return "请仅填写 sessionid 的值。";
   await verifyAccount(readOnly);
   if (readOnly) return probe();

@@ -7,7 +7,7 @@ Loon 签到插件与脚本合集。每个签到项目独立维护，图标统一
 | 图标 | 项目 | 安装 | 使用说明 |
 |---|---|---|---|
 | <img src="./icon/zhouchengzhi.png" width="40" height="40" alt="周成芝" /> | 周成芝签到 | [导入 Loon](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Frational-stars%2FLoon-Plugin%2Fmain%2Fzhouchengzhi%2Fzhouchengzhi.plugin%3Fv%3D5) | [初始化、运行方式与验证范围](./zhouchengzhi/README.md) |
-| <img src="./icon/juejin.png" width="40" height="40" alt="掘金" /> | 掘金签到与免费抽奖（测试版） | [一键导入](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Frational-stars%2FLoon-Plugin%2Fmain%2Fjuejin%2Fjuejin.plugin%3Fv%3D2) | [初始化、官网辅助及验证限制](./juejin/README.md) |
+| <img src="./icon/juejin.png" width="40" height="40" alt="掘金" /> | 掘金签到与免费抽奖（测试版） | [一键导入](https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2Frational-stars%2FLoon-Plugin%2Fmain%2Fjuejin%2Fjuejin.plugin%3Fv%3D3) | [初始化、官网辅助及验证限制](./juejin/README.md) |
 
 ## 目录结构
 

@@ -34,7 +34,7 @@ async function check(expected, queue, pattern, opts = {}) {
     vm.runInNewContext(source,{
       $argument:{session:token,readOnly:false,autoDraw:true,...opts.args},
       $persistentStore:{read:k=>store[k],write:(v,k)=>!opts.fail && !!(store[k]=v)},
-      $notification:{post:(a,b,m)=>messages.push(m)},
+      $notification:{post:(a,b,m,o)=>{messages.push(m);if(opts.link) assert.equal(o.openUrl,"https://juejin.cn/user/center/signin#"+opts.link)}},
       $httpClient:{post:request("post"),get:request("get")},
       $done:()=>{done++;clearTimeout(timer);resolve()}
     });
@@ -54,7 +54,9 @@ async function check(expected, queue, pattern, opts = {}) {
   await check([state,config,balance,counts],[true,zero,2466,stats],/已签到；免费抽奖：0 次/,read);
   await check([state,config,balance,counts],[false,one,0,stats],/未签到；免费抽奖：1 次/,read);
   await check([state,config,balance,counts],[true,"empty",2466,stats],/已签到；免费抽奖：响应为空.*余额 2466 矿石；连续 1 天，累计 17 天/,read);
-  await check([state,config],["denied","empty"],/无登录参数.*检查登录状态.*响应为空/,{args:{readOnly:true,session:""}});
+  await check([],[],/仅查询/,{args:{readOnly:true,session:""},link:"jj-check"});
+  await check([],[],/签到及确认免费单抽/,{args:{session:""},link:"jj-free"});
+  await check([],[],/签到/,{args:{session:"",autoDraw:false},link:"jj-sign"});
   await check([],[],/打开掘金/,{args:{session:""}});
   await check([],[],/仅填写/,{args:{session:"bad\r\nvalue"}});
   for(const v of ["denied","empty","http","timeout",null,"true"]) await check([state],[v],/未重试/);

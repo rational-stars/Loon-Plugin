@@ -5,7 +5,7 @@ const root = __dirname + "/../../juejin/";
 const url = "http://127.0.0.1:49864";
 const script = fs.readFileSync(root+"juejin.js");
 const plugin = fs.readFileSync(root+"juejin.plugin","utf8").replace(
-  "https://raw.githubusercontent.com/rational-stars/Loon-Plugin/main/juejin/juejin.js?v=2",url+"/juejin.js");
+  "https://raw.githubusercontent.com/rational-stars/Loon-Plugin/main/juejin/juejin.js?v=3",url+"/juejin.js");
 if (!plugin.includes(url+"/juejin.js")) throw Error("脚本路径未匹配");
 const link = "loon://import?plugin="+encodeURIComponent(url+"/juejin.plugin");
 const server = http.createServer((req,res)=>{
