@@ -1,0 +1,15 @@
+#!name=掘金签到与免费抽奖
+#!desc=默认仅查询签到、余额、签到天数和免费次数。关闭仅查询后可自动签到并核验。抽奖可能扣矿石，默认关闭。
+#!author=rational-stars
+#!icon=https://raw.githubusercontent.com/rational-stars/Loon-Plugin/main/icon/juejin.png
+#!homepage=https://github.com/rational-stars/Loon-Plugin/tree/main/juejin
+#!loon_version=3.5.1(983)
+
+[Argument]
+readOnly = switch,true,type=boolean,tag=仅查询,desc=查询签到、免费次数、矿石余额和连续/累计天数，不提交任何操作
+session = input,"",type=string,tag=本机 sessionid,desc=仅填本人会话值，不要分享或同步含参数的配置
+autoDraw = switch,false,type=boolean,tag=尝试抽一次,desc=两次确认免费次数后提交，事后核对实际费用。与其他设备同时抽仍有扣矿石风险
+schedule = input,"5 9 * * *",type=string,tag=执行时间
+
+[Script]
+cron ${schedule} then script("juejin.js", {${readOnly}, ${session}, ${autoDraw}}) with timeout=65, tag="掘金签到与免费抽奖"

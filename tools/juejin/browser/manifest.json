@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "掘金官网签到助手",
+  "version": "1.0.0",
+  "description": "点击扩展后使用掘金官网页面签到，只识别明确的免费单抽按钮。",
+  "action": {"default_title":"打开掘金并尝试签到和免费抽奖"},
+  "background": {"service_worker":"start.js"},
+  "content_scripts":[{
+    "matches":["https://juejin.cn/user/center/signin*","https://juejin.cn/user/center/lottery*"],
+    "js":["page.js"]
+  }]
+}

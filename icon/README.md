@@ -10,6 +10,7 @@
 
 | 项目 | 图标文件 |
 |---|---|
+| 掘金 | [juejin.png](./juejin.png) |
 | 周成芝 | [zhouchengzhi.png](./zhouchengzhi.png) |
 
 素材相关权利归各权利人所有，仅用于识别对应服务，不表示官方关联或授权。
